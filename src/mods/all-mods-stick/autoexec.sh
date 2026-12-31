@@ -46,18 +46,18 @@ MARK_WHITE="$RAM/flac-fx-combo.white.installed"
 
 # hook file name  ->  offset of its exported install function
 FLAC_SO="flac_hook.so";       FLAC_OFF=0x981c
-FX_SO="fx_lowband_hook.so";   FX_OFF=0x2c28
-DEV_SO="devdash_hook.so";     DEV_OFF=0x54a0
-TEMPO_SO="tempo_snap.so";     TEMPO_OFF=0x2920
-KEY_SO="key_shift.so";        KEY_OFF=0x3ad4
-ARTIST_SO="artist_name.so";   ARTIST_OFF=0x2c10
-REC_SO="rec_both.so";         REC_OFF=0x4160
-WAVE_SO="wave_3band.so";      WAVE_OFF=0x4934
-GATE_SO="gate_cue.so";        GATE_OFF=0x2a88
-JUMP_SO="beat_jump.so";       JUMP_OFF=0x296c
-AUX_SO="aux_eq.so";            AUX_OFF=0x2a80
-CRUSH_SO="bitcrush.so";        CRUSH_OFF=0x314c
-WHITE_SO="white_mode.so";       WHITE_OFF=0x3210
+FX_SO="fx_lowband_hook.so";   FX_OFF=0x2cd8
+DEV_SO="devdash_hook.so";     DEV_OFF=0x5550
+TEMPO_SO="tempo_snap.so";     TEMPO_OFF=0x29d0
+KEY_SO="key_shift.so";        KEY_OFF=0x3b84
+ARTIST_SO="artist_name.so";   ARTIST_OFF=0x2cc0
+REC_SO="rec_both.so";         REC_OFF=0x4210
+WAVE_SO="wave_3band.so";      WAVE_OFF=0x49e4
+GATE_SO="gate_cue.so";        GATE_OFF=0x2b38
+JUMP_SO="beat_jump.so";       JUMP_OFF=0x2a1c
+AUX_SO="aux_eq.so";            AUX_OFF=0x2b3c
+CRUSH_SO="bitcrush.so";        CRUSH_OFF=0x31fc
+WHITE_SO="white_mode.so";       WHITE_OFF=0x32c0
 
 D="$(cd "$(dirname "$0")" 2>/dev/null && pwd)"; [ -n "$D" ] || D="$(pwd)"
 

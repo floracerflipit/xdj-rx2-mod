@@ -12,7 +12,7 @@ set -e
 cd "$(dirname "$0")/.."
 IMG=rx2-mods:latest
 # shown in the log: the release and a hash of the sources
-VERSION="v2.2 build $(cat mods/*/*.c mods/*/*.h mods/*/autoexec.sh | sed 's/OFF=0x[0-9a-f]*/OFF=/g' | shasum -a 256 | cut -c1-8)"
+VERSION="v2.3 build $(cat mods/*/*.c mods/*/*.h mods/*/autoexec.sh | sed 's/OFF=0x[0-9a-f]*/OFF=/g' | shasum -a 256 | cut -c1-8)"
 
 docker run --rm -e START_ON="$START_ON" -e VERSION="$VERSION" -v "$PWD":/work -w /work/mods "$IMG" sh -ec '
 # rbp is ARMv7-A with VFPv3/NEON and the soft-float calling convention (readelf -A): build the

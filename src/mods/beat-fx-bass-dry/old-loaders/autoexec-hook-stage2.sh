@@ -21,7 +21,7 @@ TAG="beat-fx-bass-dry"
 RAM=/dev/shm
 HOOKDST="$RAM/fx_lowband_hook.so"
 MARK="$RAM/fx-lowband.installed"    # RAM marker: present => already hooked this boot (cleared on reboot)
-FXINSTALL_OFF=0x2c28                # offset of exported fx_install() in fx_lowband_hook.so
+FXINSTALL_OFF=0x2cd8                # offset of exported fx_install() in fx_lowband_hook.so
 LOG="$USB/RX2_RUNTIME/$TAG.log"
 
 [ -d "$USB" ] && mkdir -p "$USB/RX2_RUNTIME" 2>/dev/null

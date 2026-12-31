@@ -23,7 +23,8 @@
 
 **Every switch starts OFF, and the stick remembers what you switch on.** On a new stick the player behaves as before
 until you switch a mod on in UTILITY. Next time you insert that stick, your switches are back. Only FLAC / 32-bit
-WAV playback is there right away.
+WAV playback is there right away. While the mods are loaded, a deck without a track shows `mods by floracerflipit` in
+its title bar, so everybody can see that the player is modded.
 
 > 💡 **Recommendation: switch on only the mods you really use.** The player's processor was not designed to run this
 > many extras at once. On our XDJ-RX2 everything worked with all mods on at the same time, but constant extra load
@@ -31,7 +32,7 @@ WAV playback is there right away.
 
 Everything happens **in RAM only**. Nothing is ever written to the device's flash.
 **Pull the stick and the player is stock again within about 3 seconds. A reboot without the stick does the
-same.**
+same.** Only the switch KEEP MODS changes that: with it ON the mods stay until you set it to OFF or reboot.
 
 > ⚠️ **Use at your own risk. No warranty and no liability of any kind**, including for overheating, hardware
 > damage, data loss or a failed gig. The mods put extra load on the player's processor and can freeze the player
@@ -99,7 +100,7 @@ player saves it there within about 2 seconds. When you insert the stick again, a
 switches from the file a few seconds after the mods have loaded. Every stick has its own file.
 
 You can also edit it on a computer: change the word after the `=` sign. The possible values are at the end of each
-line. (`KEEP MODS` is the one UTILITY switch not stored here: it is live only, see above.)
+line. (`KEEP MODS` is the one UTILITY switch not stored here: it is live only, see below.)
 
 ```
 KEY SHIFT = ON              # OFF / ON
@@ -115,8 +116,9 @@ Idea by [dgarlans](https://github.com/dgarlans), thank you!
 **KEEP MODS** (OFF / ON, default **OFF**) is a live switch at the end of UTILITY.
 - Set it to **ON** and pulling the stick no longer unloads the mods: they stay in RAM until the player is
   switched off, and the mod menu stays usable.
-- Set it back to **OFF** while the stick is plugged in: nothing happens yet; the next pull unloads as usual.
-- Set it back to **OFF** while the stick is **not** plugged in: the mods unload immediately (within about 2 seconds).
+- Set it back to **OFF** before you have pulled the stick: nothing happens yet; the next pull unloads as usual.
+- Set it back to **OFF** after you have pulled the stick: the mods unload within about 2 seconds, even if another
+  stick (or the same one again) is in that slot. To load them again, insert the mod stick again.
 - This one switch is deliberately **not** written to or read from `RX2_MODS.txt`; it is live only and starts at
   **OFF** on every boot. (If you want the normal unload on every pull, leave it at OFF.)
 - After a pull with **KEEP MODS** ON, the watcher treats whatever stick is in that slot from then on as a
@@ -128,6 +130,9 @@ Idea by [dgarlans](https://github.com/dgarlans), thank you!
 Unloading on stick removal was designed on purpose for live gigs where an XDJ-RX2 is already in the booth. You
 do not change that player for good: take your stick out at the end of your set, and about 3 seconds later all mods
 are gone and the player works as it did before. So the next artist who does not want any mods gets a stock player.
+
+**Using KEEP MODS? Set it back to OFF before you hand over the player**, otherwise your mods keep running for the next
+DJ. A reboot without the stick also removes them.
 
 **No guarantee here either:** the player can still freeze or crash, while the mods are running and also while they
 are being loaded or unloaded. A reboot without the stick always brings back the stock player.
@@ -306,7 +311,7 @@ committed; rebuild from source, or use the prebuilt image.
 
 - [floracerflipit](https://github.com/floracerflipit): project, ideas, testing on the real player
 - [Claude](https://claude.com/claude-code) (Anthropic): code, reverse engineering, emulator tests, documentation
-- [ethernet8023](https://github.com/ethernet8023): idea and original code of the bitcrush mod
+- [ethernet8023](https://github.com/ethernet8023): idea and original code of the bitcrush mod, KEEP MODS switch
 - [dgarlans](https://github.com/dgarlans): idea for the settings file that remembers the switches
 
 ---

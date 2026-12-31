@@ -49,7 +49,7 @@
 #define RX2MM_PATH    "/dev/shm/rx2mods.reg"
 #define RX2MM_KEEPNAME "KEEP MODS"   /* UTILITY switch OFF/ON, live only (not in RX2_MODS.txt) */
 #define RX2MM_PATCHES 2
-#define RX2MM_LOG     96                    /* the 14 mods use 69 */
+#define RX2MM_LOG     96                    /* the 14 mods and rx2mark.c use 70 */
 #define RX2MM_SRC     "/dev/shm/rx2mods.src"
 #define RX2MM_BUSY    "/dev/shm/rx2mods.unloading"
 #define RX2MM_READY   "/dev/shm/rx2mods.ready"      /* the loader is done, every switch is registered */

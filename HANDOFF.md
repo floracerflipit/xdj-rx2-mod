@@ -1,14 +1,14 @@
 # XDJ-RX2 Mods — technische Notizen
 
-Stand: v2.2, Firmware **1.43**. Alle 14 Mods laufen auf einem Stick, getestet im Emulator und
-am 30.12.2026 auf einem echten XDJ-RX2.
+Stand: v2.3, Firmware **1.43**. Alle 14 Mods laufen auf einem Stick, getestet im Emulator und
+am 31.12.2026 auf einem echten XDJ-RX2.
 
-## Stand und offene Punkte (30.12.2026)
-- **Aktuell ist v2.2.** Image `autoexec.bin`, SHA-256 beginnt mit `68e0e0de`. Neu: WHITE MODE (14. Mod) und BITCRUSH mit
-  COLOR nach rechts (Crush und Hochpass statt weniger Bits).
-- **Offen: [Pull Request 5](https://github.com/floracerflipit/xdj-rx2-mod/pull/5)**, ein Schalter `KEEP MODS`, mit dem
-  die Mods nach dem Ziehen des Sticks bleiben. Vor dem Merge zu ändern: der Name in UTILITY, und nach dem Ziehen darf
-  der Player `RX2_MODS.txt` nicht auf einen anderen Stick am selben Platz schreiben. Einzelheiten stehen im PR.
+## Stand und offene Punkte (31.12.2026)
+- **Aktuell ist v2.3.** Image `autoexec.bin`, SHA-256 beginnt mit `bd87b776`. Neu: der Schalter `KEEP MODS`
+  ([Pull Request 5](https://github.com/floracerflipit/xdj-rx2-mod/pull/5)) und der Schriftzug `mods by floracerflipit`
+  in der Titelzeile leerer Decks (`src/mods/shared-code/rx2mark.c`).
+- **Offen:** [Pull Request 6](https://github.com/floracerflipit/xdj-rx2-mod/pull/6) (Tonarten der Zahl nach sortieren) und
+  [Pull Request 7](https://github.com/floracerflipit/xdj-rx2-mod/pull/7) (KEY SHIFT mit Halbtönen und SHIFT).
 
 ## Regeln für Änderungen
 - Nur RAM. Auf dem Stick nur an Ort und Stelle schreiben (Grund: „Gemerkte Schalter“ unten).
@@ -133,4 +133,4 @@ schreiben und umbenennen“ hinterließ nach dem Ziehen einen Eintrag auf freige
 - Als Hänger gilt, wenn Anzeige-, Tasten- oder Audio-Thread 6 s lang nicht mehr lief. Tonaussetzer kommen aus `avail_max` von ALSA.
 - glibc 2.13 auf dem Player exportiert weder `fstat` noch `clock_gettime`. `build-mods.sh` prüft deshalb jedes
   Symbol der Hooks gegen die Bibliotheken des Players.
-- Das veröffentlichte v2.2 meldet sich im Log als `v2.2 build 30957dc6`. Ein eigener Build hat eine andere Kennung.
+- Das veröffentlichte v2.3 meldet sich im Log als `v2.3 build 7d81dbd4` (v2.2: `30957dc6`). Ein eigener Build hat eine andere Kennung.

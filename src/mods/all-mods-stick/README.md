@@ -19,6 +19,7 @@ ui-fps switch (`uifps.sh`, the ui-fps stick's script):
 | AUX EQ | the MIC section's HI and LOW knobs set treble and bass of the AUX input, the microphone keeps the EQ it had; UTILITY `AUX EQ`, **starts OFF** | vtable words `0x3f54d8`, `0x4020a4` (see `../aux-eq/README.md`) | `auxeq_install` |
 | Bitcrush | DUB ECHO held 0.5 s switches a bitcrusher on COLOR: left = sample and hold, right = the same, finer, through a high-pass; UTILITY `BITCRUSH`, **starts OFF**; by ethernet8023 | `0x32028c`, `0x31cdb0`, `0x31c8e4`, `0x269388`, `0x26668c`, `0x7ed50` (see `../bitcrush/README.md`) | `bitcrush_install` |
 | White mode | the whole screen in light colours, covers unchanged; keeps UI FPS BOOST at OFF; UTILITY `WHITE MODE`, **starts OFF** | Flip call in DS_HW_UpdateScreen `0x16ceac` (see `../white-mode/README.md`) | `whitemode_install` |
+| Mark | `mods by floracerflipit` in the title bar of a deck without a track; no switch, gone while a track loads and after pulling the stick | title call in ui_CTRL_COUNTER_CounterInfoUpdate `0x241494` (see `../shared-code/rx2mark.c`) | with the UTILITY menu |
 
 They patch **disjoint** code, so they coexist. RAM-only, no write to the device, no `rbp`
 restart. **Pulling the stick = stock player** (below), and so is a reboot. If
@@ -102,11 +103,11 @@ calls come from the stack and may include old ones.
 ## Unload on removal
 `KEEP MODS` (OFF/ON, registered by `ui-fps-boost/uifps_menu.c`, checked by the watcher in
 `../shared-code/rx2reg.c`) can disable the unload below. It is not saved to `RX2_MODS.txt`; default OFF.
-While ON, a missing stick is ignored and the mods stay installed; setting it to OFF while the stick is
-not mounted makes the watcher run the normal unload within ~2 s. If the stick is in when set to OFF, the
-next removal unloads as usual. After a pull with KEEP MODS ON, any stick in that slot is treated as a
-different stick: its `RX2_MODS.txt` is not read or written, and switch changes are not saved until the mods
-are loaded again.
+While ON, a missing stick is ignored and the mods stay installed. After a pull with KEEP MODS ON, any stick
+in that slot, also the same one again, is treated as a different stick: its `RX2_MODS.txt` is not read or
+written, and switch changes are not saved until the mods are loaded again. Set to OFF before a pull, the next
+removal unloads as usual; set to OFF after a pull, the watcher unloads within ~2 s, whatever stick is in.
+
 `../shared-code/rx2reg.c` (in every hook): before a mod changes a word in rbp it notes the original in
 the patch log in `/dev/shm/rx2mods.reg`. The loader writes the mount point of the installing stick
 to `/dev/shm/rx2mods.src`. One thread in rbp (started once, sleeps 2 s between looks at

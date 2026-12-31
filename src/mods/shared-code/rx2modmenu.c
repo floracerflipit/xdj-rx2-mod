@@ -205,6 +205,8 @@ static void rx2menu_prepare(void){
     g_mm_block = (uint32_t *)malloc(MM_BLOCK_BYTES);
 }
 
+#include "../shared-code/rx2mark.c"
+
 /* Phase 2 (all threads stopped, alloc-free): copy the live table, add our entries, repoint the
  * 7 literal words. 0 = menu installed here, 1 = not this .so's job, -1 = failed. */
 static int rx2menu_install(void){
@@ -231,5 +233,6 @@ static int rx2menu_install(void){
     mprotect((void *)lo, hi - lo, PROT_READ | PROT_EXEC);
     g_reg->table = (uint32_t)(uintptr_t)g_mm_block;
     g_reg->menu_pid = (int32_t)getpid();
+    mk_install();
     return 0;
 }
