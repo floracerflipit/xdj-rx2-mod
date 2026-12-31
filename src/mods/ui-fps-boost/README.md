@@ -51,7 +51,9 @@ with an earlier version and two decks playing: CPU 1 about 80 %, peak 90 %.
 
 The entry `UI FPS BOOST` sits at the end of **UTILITY** (hold MENU). If another mod drew the
 menu before, the entry joins it; the state is in RAM (`/dev/shm/rx2mods.reg`) and is
-remembered in `RX2_MODS.txt` on the stick. The all-mods stick (`../all-mods-stick`) contains this mod. The entry is a small injected library (`uifps_menu.so`, via `inject.bin`; source
+remembered in `RX2_MODS.txt` on the stick. This .so loads last, so it also registers the two
+non-mod switches at the end of UTILITY: `KEEP MODS` (live only, OFF/ON, not in
+`RX2_MODS.txt`) and `MOD LOGS` (OFF/ON, remembered). The all-mods stick (`../all-mods-stick`) contains this mod. The entry is a small injected library (`uifps_menu.so`, via `inject.bin`; source
 `uifps_menu.c` + `../shared-code/rx2modmenu.c`); the frame-rate patch itself stays the plain
 `/proc/<pid>/mem` write.
 

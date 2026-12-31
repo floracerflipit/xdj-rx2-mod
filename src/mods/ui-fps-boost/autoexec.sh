@@ -59,7 +59,7 @@ if [ -f "$MARK" ]; then
 elif [ -f "$D/inject.bin" ] && [ -f "$D/uifps_menu.so" ]; then
     cp -f "$D/inject.bin" /dev/shm/uifps_inject && chmod 0755 /dev/shm/uifps_inject
     SO="$(stage "$D/uifps_menu.so" /dev/shm/uifps_menu.so)"
-    INSTALL_OFF=0x2648   # uifps_install in uifps_menu.so (build-mods.sh writes it)
+    INSTALL_OFF=0x2668   # uifps_install in uifps_menu.so (build-mods.sh writes it)
     /dev/shm/uifps_inject "$PID" "$SO" $INSTALL_OFF 2>/dev/null
     r=$?
     rm -f /dev/shm/uifps_inject     # the injector is done; free its RAM (the .so stays mapped)

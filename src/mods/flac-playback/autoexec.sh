@@ -21,7 +21,7 @@ RAM=/dev/shm
 HOOKDST="$RAM/flac_hook.so"
 INJDST="$RAM/flac_inject"              # injector staged + chmod'd in RAM (ISO can strip +x)
 MARK="$RAM/flac-playback.installed"   # RAM marker: present => already injected this boot
-FXINSTALL_OFF=0x9718                   # offset of exported flac_install() in flac_hook.so
+FXINSTALL_OFF=0x981c                   # offset of exported flac_install() in flac_hook.so
 
 # The log (../shared-code/rx2log.h): one file in RAM, which rbp copies to RX2_LOGS on the stick. Only with the line
 # MOD LOGS = ON in RX2_MODS.txt.

@@ -19,6 +19,7 @@
 | **UI FPS BOOST** | smoother screen: raises the 20 fps limit to 30, 40, 50 or 60 (about 30 fps reached in use) | OFF / 30 / 40 / 50 / 60 |
 | **DEV DASHBOARD** | live overlay with CPU, RAM, temperature and the state of every mod | OFF / ON |
 | **MOD LOGS** | not a mod: writes a log to the stick when you need to find a problem | OFF / ON |
+| **KEEP MODS** | pulling the stick leaves the mods running until you set it back to OFF (live only, not remembered on the stick) | OFF / ON |
 
 **Every switch starts OFF, and the stick remembers what you switch on.** On a new stick the player behaves as before
 until you switch a mod on in UTILITY. Next time you insert that stick, your switches are back. Only FLAC / 32-bit
@@ -80,6 +81,7 @@ XDJ-RX2 without problems. So far it is one player only, so try it at home before
    stock (for `MASTER REC` that is `USB2`, for `BEAT JUMP` it is `1-8`). The stick remembers your choice.
 
 **To undo:** pull the stick, or reboot without it. The mods run as long as the stick with `autoexec.bin` stays in.
+If you want to pull the stick but keep the mods running, set **KEEP MODS** to ON first (see below).
 
 **Updating from an older version:** put the new `autoexec.bin` on the stick and restart the player once.
 
@@ -97,7 +99,7 @@ player saves it there within about 2 seconds. When you insert the stick again, a
 switches from the file a few seconds after the mods have loaded. Every stick has its own file.
 
 You can also edit it on a computer: change the word after the `=` sign. The possible values are at the end of each
-line:
+line. (`KEEP MODS` is the one UTILITY switch not stored here: it is live only, see above.)
 
 ```
 KEY SHIFT = ON              # OFF / ON
@@ -108,6 +110,18 @@ UI FPS BOOST = 40           # OFF / 30 / 40 / 50 / 60
 **To start with everything OFF again, delete the file.**
 
 Idea by [dgarlans](https://github.com/dgarlans), thank you!
+
+### Keep mods after pulling the stick
+**KEEP MODS** (OFF / ON, default **OFF**) is a live switch at the end of UTILITY.
+- Set it to **ON** and pulling the stick no longer unloads the mods: they stay in RAM until the player is
+  switched off, and the mod menu stays usable.
+- Set it back to **OFF** while the stick is plugged in: nothing happens yet; the next pull unloads as usual.
+- Set it back to **OFF** while the stick is **not** plugged in: the mods unload immediately (within about 2 seconds).
+- This one switch is deliberately **not** written to or read from `RX2_MODS.txt`; it is live only and starts at
+  **OFF** on every boot. (If you want the normal unload on every pull, leave it at OFF.)
+- After a pull with **KEEP MODS** ON, the watcher treats whatever stick is in that slot from then on as a
+  different stick: it will not read or write its `RX2_MODS.txt`, and switch changes are no longer saved to the
+  stick until the mods are loaded again (or you switch KEEP MODS OFF to unload).
 
 ### Made for gigs with a change of DJs
 

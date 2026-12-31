@@ -17,6 +17,8 @@
  * 30 s later, and a stick pulled before that had an entry pointing at freed clusters.) A stick pulled in
  * the middle of a write has the old or the new line for each switch. Only creating the file, or a file somebody
  * made shorter, touches the FAT; then the whole stick is flushed at once.
+ * KEEP MODS is a live UTILITY switch only: it is not written to the file and not read from it
+ * (changing it back to OFF while the stick is gone can unload the mods without a file to write to).
  * All of it happens in the watcher: a stick that hangs while writing holds up only that thread, and the
  * unload never has to stop it.
  * Nothing is written unless the folder is really the mounted stick (its device differs from its parent's). */
@@ -44,6 +46,8 @@ static int rs_eq(const char *a, int n, const char *b){
     }
 }
 static int rs_nopts(int i){ return g_reg->opts[i] ? g_reg->nopts[i] : 2; }
+/* KEEP MODS is live only: never in RX2_MODS.txt */
+static int rs_file(int i){ return strcmp(g_reg->s[i].name, RX2MM_KEEPNAME) != 0; }
 /* text of option k of switch i (into b, 16 bytes) */
 static const char *rs_opt(int i, int k, char *b){
     const uint32_t *o = (const uint32_t *)(uintptr_t)g_reg->opts[i];
@@ -96,7 +100,9 @@ static void rs_text(char *b, int cnt, int size){
     RS_PUT(3, "# computer: change the word after the = sign.");
     RS_PUT(4, "# Delete this file to start with every switch OFF again.");
     RS_PUT(5, "# WHITE MODE = ON keeps UI FPS BOOST at OFF.");
+    int l = RS_HEAD;
     for (int i = 0; i < cnt; i++){
+        if (!rs_file(i)) continue;
         char o[5][16], val[32], pad[RS_LINE];
         int v = g_reg->s[i].enabled, no = rs_nopts(i), n;
         if (v < 0 || v >= no) v = 0;
@@ -106,7 +112,7 @@ static void rs_text(char *b, int cnt, int size){
         memset(pad, ' ', n); strcpy(pad + n, "# ");
         const char *w[5], *sep[5];
         for (int k = 0; k < 5; k++){ w[k] = k < no ? rs_opt(i, k, o[k]) : ""; sep[k] = k && k < no ? " / " : ""; }
-        RS_PUT(RS_HEAD + i, g_reg->s[i].name, val, pad, w[0], sep[1], w[1], sep[2], w[2], sep[3], w[3], sep[4], w[4]);
+        RS_PUT(l++, g_reg->s[i].name, val, pad, w[0], sep[1], w[1], sep[2], w[2], sep[3], w[3], sep[4], w[4]);
     }
 }
 /* Folder of the stick, or -1 if `src` is not a mounted stick (any more). Everything goes through this
@@ -153,6 +159,7 @@ static void rs_poll(const char *src){
         rs_loaded = 1;
         if (err) uw_log("settings: " RS_FILE " could not be read, every switch stays as it is");
         for (int i = 0; i < cnt; i++){
+            if (!rs_file(i)) continue;
             Rx2ModSlot *s = &g_reg->s[i];
             int v = err ? -2 : rs_find(t, len, i);
             if (v == -1) save = 1;                          /* no file yet, or a mod it does not know */
@@ -170,6 +177,7 @@ static void rs_poll(const char *src){
         if (rx2mm_rule()) uw_log("settings: UI FPS BOOST stays OFF while WHITE MODE is ON");     /* and is saved so below */
     }
     for (int i = 0; i < cnt; i++){
+        if (!rs_file(i)) continue;
         int32_t v = g_reg->s[i].enabled;
         if (v != rs_last[i]){ rs_last[i] = v; save = 1; }
     }

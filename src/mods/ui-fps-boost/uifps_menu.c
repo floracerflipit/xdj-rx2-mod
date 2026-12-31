@@ -52,6 +52,7 @@ static void uifps_init(void){
         g_reg->pwords[s - g_reg->s] = (uint32_t)(uintptr_t)words;
         rx2mm_apply_patches(s);              /* the words for the switch's state (OFF = stock) */
     }
+    rx2mod_register(RX2MM_KEEPNAME, 0);     /* KEEP MODS, OFF/ON; live only: not saved in RX2_MODS.txt */
     rx2mod_register(RX2_LOGNAME, 0);       /* the last row: logs only when somebody asks for them */
     rx2menu_prepare();
     rx2mm_start_watcher();

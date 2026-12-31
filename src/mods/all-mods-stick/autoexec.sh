@@ -45,7 +45,7 @@ MARK_CRUSH="$RAM/flac-fx-combo.crush.installed"
 MARK_WHITE="$RAM/flac-fx-combo.white.installed"
 
 # hook file name  ->  offset of its exported install function
-FLAC_SO="flac_hook.so";       FLAC_OFF=0x9718
+FLAC_SO="flac_hook.so";       FLAC_OFF=0x981c
 FX_SO="fx_lowband_hook.so";   FX_OFF=0x2c28
 DEV_SO="devdash_hook.so";     DEV_OFF=0x54a0
 TEMPO_SO="tempo_snap.so";     TEMPO_OFF=0x2920

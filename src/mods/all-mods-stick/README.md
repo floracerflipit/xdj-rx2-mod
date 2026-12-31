@@ -34,7 +34,7 @@ restart. **Pulling the stick = stock player** (below), and so is a reboot. If
    (rbp has them mapped).
 4. **UTILITY** (hold MENU) now ends with `BEAT FX BASS DRY  OFF`, `DEV DASHBOARD  OFF`,
    `TEMPO BPM SNAP  OFF`, `KEY SHIFT  OFF`, `ARTIST IN TITLE  OFF`, `MASTER REC  USB2`,
-   `GATE CUE  OFF`, `BEAT JUMP  1-8`, `AUX EQ  OFF`, `BITCRUSH  OFF`, `WHITE MODE  OFF`, `UI FPS BOOST  OFF` and `MOD LOGS  OFF`. OFF (for `MASTER REC`: `USB2`, for `BEAT JUMP`: `1-8`) means stock: the full-band beat FX; the stock
+   `GATE CUE  OFF`, `BEAT JUMP  1-8`, `AUX EQ  OFF`, `BITCRUSH  OFF`, `WHITE MODE  OFF`, `KEEP MODS  OFF`, `UI FPS BOOST  OFF` and `MOD LOGS  OFF`. OFF (for `MASTER REC`: `USB2`, for `BEAT JUMP`: `1-8`) means stock: the full-band beat FX; the stock
    rekordbox key; the stock stepless tempo fader; the stock SEARCH keys and the track's own key; the title alone; the stock colours; the stock 20 fps (the original code words are written back). FLAC is always on. The player
    **remembers the switches on the stick**, see "Remembered switches" below.
 5. **Pull the stick** and every mod goes again within ~3 s: UTILITY shows the stock list the next
@@ -59,7 +59,7 @@ switch in UTILITY, the player updates the file within about 2 s; at the next ins
 from it, a few seconds after the last mod has loaded. Every stick has its own file.
 
 You can also edit it on a computer. Change the word after the `=` sign; the possible values are at the end
-of the line:
+of the line. (`KEEP MODS` is live only and is not stored in this file.)
 
 ```
 KEY SHIFT = ON              # OFF / ON
@@ -100,6 +100,13 @@ file on the stick, the crash handler). `HANG` and `CRASH` lines give addresses i
 calls come from the stack and may include old ones.
 
 ## Unload on removal
+`KEEP MODS` (OFF/ON, registered by `ui-fps-boost/uifps_menu.c`, checked by the watcher in
+`../shared-code/rx2reg.c`) can disable the unload below. It is not saved to `RX2_MODS.txt`; default OFF.
+While ON, a missing stick is ignored and the mods stay installed; setting it to OFF while the stick is
+not mounted makes the watcher run the normal unload within ~2 s. If the stick is in when set to OFF, the
+next removal unloads as usual. After a pull with KEEP MODS ON, any stick in that slot is treated as a
+different stick: its `RX2_MODS.txt` is not read or written, and switch changes are not saved until the mods
+are loaded again.
 `../shared-code/rx2reg.c` (in every hook): before a mod changes a word in rbp it notes the original in
 the patch log in `/dev/shm/rx2mods.reg`. The loader writes the mount point of the installing stick
 to `/dev/shm/rx2mods.src`. One thread in rbp (started once, sleeps 2 s between looks at

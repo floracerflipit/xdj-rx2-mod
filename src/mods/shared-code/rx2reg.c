@@ -47,6 +47,7 @@
 #define RX2MM_MAGIC   0x364d5852u          /* "RXM6" */
 #define RX2MM_SLOTS   16
 #define RX2MM_PATH    "/dev/shm/rx2mods.reg"
+#define RX2MM_KEEPNAME "KEEP MODS"   /* UTILITY switch OFF/ON, live only (not in RX2_MODS.txt) */
 #define RX2MM_PATCHES 2
 #define RX2MM_LOG     96                    /* the 14 mods use 69 */
 #define RX2MM_SRC     "/dev/shm/rx2mods.src"
@@ -189,6 +190,16 @@ static int uw_mounted(const char *src){
     pat[0] = ' '; memcpy(pat + 1, src, l); pat[l + 1] = ' '; pat[l + 2] = 0;
     return strstr(buf, pat) != 0;
 }
+
+#ifdef RX2MM_SETTINGS
+/* True while the UTILITY switch KEEP MODS is ON (absent = OFF). */
+static int uw_keep_mods(void){
+    for (uint32_t i = 0; g_reg && i < g_reg->n && i < RX2MM_SLOTS; i++)
+        if (!strcmp(g_reg->s[i].name, RX2MM_KEEPNAME))
+            return g_reg->s[i].enabled != 0;
+    return 0;
+}
+#endif
 
 /* Restore the logged words of `group` while every other rbp thread is stopped. A helper process
  * that SHARES rbp's memory (clone CLONE_VM: a fork would have to commit rbp's ~800 MB and fails)
@@ -345,6 +356,9 @@ static void uw_logflag(int *final){
 static void *uw_thread(void *arg){
     (void)arg;
     char src[72];
+#ifdef RX2MM_SETTINGS
+    int kept = 0;
+#endif
     for (;;){
 #ifdef RX2MM_SETTINGS
         dg_wait();
@@ -363,12 +377,15 @@ static void *uw_thread(void *arg){
         src[n] = 0;
         while (n && (src[n - 1] == '\n' || src[n - 1] == ' ')) src[--n] = 0;
         if (!n) continue;
-        if (uw_mounted(src)){
 #ifdef RX2MM_SETTINGS
-            rs_poll(src);
+        /* Pulled with KEEP MODS on: whatever is at that mount point from now on
+         * may be another stick, so never read or write its RX2_MODS.txt. */
+        if (!kept && uw_mounted(src)){ rs_poll(src); continue; }
+        if (uw_keep_mods()){ kept = 1; continue; }
+        kept = 0;                 /* switched off: unload now, whatever stick is in */
+#else
+        if (uw_mounted(src)) continue;
 #endif
-            continue;
-        }
         unlink(RX2MM_READY);
 #ifdef RX2MM_SETTINGS
         dg_reset();

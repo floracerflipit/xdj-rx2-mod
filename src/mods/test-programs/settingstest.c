@@ -115,6 +115,15 @@ int main(void){
     R.s[LOGS].enabled = 1; uw_logflag(&off); CK(rx2_logs()); uw_log("hello"); CK(rd(RT) > 0 && strstr(buf, "hello"));
     R.s[LOGS].enabled = 0; uw_logflag(&off); CK(off == 1); unlink(RX2_LOGFLAG); { int n = rd(RT); uw_log("late"); CK(rd(RT) == n); }
     wr(RX2_LOGFLAG, "", 0); R.n = LOGS; uw_logflag(&off); CK(rx2_logs()); unlink(RX2_LOGFLAG);       /* no such switch yet: left alone */
+    /* KEEP MODS is live only: never written to the file, a line in it is ignored */
+    {
+        fresh(); strcpy(R.s[CNT].name, RX2MM_KEEPNAME); R.n = CNT + 1;
+        R.s[CNT].enabled = 0; rs_poll("/stick"); rd(T); CK(strstr(buf, RX2MM_KEEPNAME) == 0 && strstr(buf, "MOD LOGS = OFF"));
+        R.s[CNT].enabled = 1; rs_poll("/stick"); rd(T); CK(R.s[CNT].enabled == 1 && strstr(buf, RX2MM_KEEPNAME) == 0);
+        wr(T, RX2MM_KEEPNAME " = ON\n", strlen(RX2MM_KEEPNAME " = ON\n")); fresh(); strcpy(R.s[CNT].name, RX2MM_KEEPNAME);
+        R.n = CNT + 1; rs_poll("/stick"); CK(R.s[CNT].enabled == 0);
+        CK(!uw_keep_mods()); R.s[CNT].enabled = 1; CK(uw_keep_mods());
+    }
     printf("%d checks, %d failed\n", checks, bad);
     return bad != 0;
 }
