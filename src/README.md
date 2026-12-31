@@ -16,7 +16,7 @@ How to build: see "Building from source" in the [main README](../README.md).
 | `mods/master-rec/` | MASTER REC to USB1, USB2 or both |
 | `mods/beat-jump/` | BEAT JUMP 4-32 |
 | `mods/3band-waveform/` | 3BAND waveform |
-| `mods/key-shift/` | KEY SHIFT |
+| `mods/key-shift/` | KEY SHIFT + numeric key sort (`KEY SORT NUMERIC`) |
 | `mods/gate-cue/` | GATE CUE |
 | `mods/bitcrush/` | BITCRUSH |
 | `mods/aux-eq/` | AUX EQ |

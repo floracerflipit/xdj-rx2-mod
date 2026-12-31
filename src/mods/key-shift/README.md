@@ -1,6 +1,7 @@
 # key-shift — change a deck's key with the SEARCH keys
 
-Part of the all-mods stick (`../all-mods-stick`). UTILITY `KEY SHIFT`, **starts OFF**. RAM only.
+Part of the all-mods stick (`../all-mods-stick`). UTILITY `KEY SHIFT`, **starts OFF**; UTILITY
+`KEY SORT NUMERIC`, **starts ON**. RAM only.
 
 Modelled on KEY SHIFT of the CDJ-3000, but in steps on the Camelot wheel instead of semitones.
 
@@ -34,6 +35,17 @@ The ♭♯ line of the deck shows the shifted key **in the notation used on the 
 `Abm` → `Ebm`, `Cm` → `Gm`, `05A` → `06A`, `10m` → `11m`. Behind it are the steps in green: `7A +2`. If the
 track has no key (no rekordbox export), the line stays empty as in stock. The browse list keeps the
 track's own key.
+
+## Numeric key sort (KEY SORT NUMERIC, default ON)
+Stock `SORT` › `KEY` sorts key names as strings: `1A`, `1B`, `10A`, `10B`, ..., `2A`, `2B`. With
+`KEY SORT NUMERIC` ON, the browse list sorts keys numerically: `1A`, `1B`, `2A`, `2B`, ..., `10A`,
+`10B`, `11A`, ..., `12B`. The key text on screen is unchanged. Turn `KEY SORT NUMERIC` OFF in
+UTILITY for stock string order; the choice is remembered in `RX2_MODS.txt` like the other switches.
+- Patches: `ListStructSortKeySet` (`0x13da38`), `ListBuf_InsertEnd` (`0x143250`),
+  `ListBuf_GetPreFix` (`0x1416e0`). While `ListStructSortKeySet` builds sort item 12 (`KEY`), a flag
+  is set; `ListBuf_GetPreFix` zero-pads Camelot key prefixes (`1A` → `01A`) so the stock string
+  comparator orders them numerically; `ListBuf_InsertEnd` clears the flag after the sort. Display
+  strings are untouched.
 
 ## How
 - rbp does MASTER TEMPO with `dsp::TimeStretchFGPR`. The mod runs it at tempo s/p (p = 2^(semitones/12)),

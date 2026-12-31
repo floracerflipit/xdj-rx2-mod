@@ -10,7 +10,7 @@ ui-fps switch (`uifps.sh`, the ui-fps stick's script):
 | UI FPS boost | screen limit raised from 20 to 30, 40, 50 or 60 fps; UTILITY `UI FPS BOOST`, **starts OFF** (stock 20 fps) | gui_task words `0xc225c`, `0xc2288` (see `../ui-fps-boost/README.md`) | `uifps_install` |
 | Dev dashboard | CPU/RAM/temperature and mod check on the player's screen, rekordbox key; UTILITY `DEV DASHBOARD`, **starts OFF** (rekordbox key stock) | UiKey_rekordbox `0xfd9b4`, DS_HW_UpdateScreen `0x16cb28`, DS_HW_Core_Surface_Blit `0x16b14c` (see `../dev-dashboard/README.md`) | `devdash_install` |
 | Tempo BPM snap | the tempo fader lands on whole BPM (128 → 129 → 130, the display reads x.0); UTILITY `TEMPO BPM SNAP`, **starts OFF**; ±6/±10/±16 % (WIDE and tracks without BPM stay stock) | PlayEngine::setTempoSlider `0x5f638` (see `../tempo-bpm-snap/README.md`) | `temposnap_install` |
-| Key shift | SEARCH ►► / ◄◄ move the deck's key one step up / down on the Camelot wheel (±2: 5A → 6A → 7A), tempo unchanged; the deck panel shows the resulting key in the stick's notation (2A → 3A, Cm → Gm), followed by the steps in green (`3A +1`); UTILITY `KEY SHIFT`, **starts OFF**; SHIFT + SEARCH stays stock | FGPR vtable words `0x3fa244`, `0x3fa248`, `0x3fa254`; onKey_SearchFwd/Rev `0x29d150`/`0x29d3b0`, setMasterTempo `0x4848c`, ConvertPlayTitle2Gui `0x234850` (see `../key-shift/README.md`) | `keyshift_install` |
+| Key shift (+ numeric key sort) | SEARCH ►► / ◄◄ move the deck's key one step up / down on the Camelot wheel (±2: 5A → 6A → 7A), tempo unchanged; the deck panel shows the resulting key in the stick's notation (2A → 3A, Cm → Gm), followed by the steps in green (`3A +1`); UTILITY `KEY SHIFT`, **starts OFF**; SHIFT + SEARCH stays stock. Also adds UTILITY `KEY SORT NUMERIC`, **starts ON**: `SORT` › `KEY` orders keys 1A, 1B, 2A, 2B, ... 10A, 10B instead of stock string order | FGPR vtable words `0x3fa244`, `0x3fa248`, `0x3fa254`; onKey_SearchFwd/Rev `0x29d150`/`0x29d3b0`, setMasterTempo `0x4848c`, ConvertPlayTitle2Gui `0x234850`; sort: ListStructSortKeySet `0x13da38`, ListBuf_InsertEnd `0x143250`, ListBuf_GetPreFix `0x1416e0` (see `../key-shift/README.md`) | `keyshift_install` |
 | Artist in title | browse list, playlist preview, TAG LIST and deck title field show "Title - Artist"; the field cuts it off at its edge, the selected row scrolls as in stock; UTILITY `ARTIST IN TITLE`, **starts OFF**; in FOLDER the list keeps the file names, the deck shows the artist from the tags | DBSMain_ListBufRec2CommCmd `0x1c9b34`, GetOneData_SongInfo `0x2292c8` (see `../artist-in-title/README.md`) | `artistname_install` |
 | Master REC stick | UTILITY `MASTER REC`: `USB2` (stock), `USB1` or `USB1+2`, **starts at USB2**: both sticks get the same recording, with one stick plugged that one is used | onEv_Rec `0x2e9a90`, executeSending `0x5d8e0`, eventRecExit `0x5d824`, RecPrepare `0x5d720`, getRecordingStatus `0x51564`, request_play_unload `0x2bb4d0`, notify_rec_complete `0x2bb6a4`, words `0x3f291c`, `0x2b6880` (see `../master-rec/README.md`) | `recboth_install` |
 | 3BAND waveform | SHORTCUT > WAVEFORM COLOR gets a third choice `3BAND` beside BLUE and RGB: low, mid and high in three layered colours, for the scrolling waveform and the track overview; needs tracks exported by rekordbox 6/7 (`ANLZ0000.2EX`), others stay RGB; the choice is kept on the stick; no UTILITY row | `0x14e504`, `0xc6164`, `0x221864`, `0x106a5c`, `0x20c49c`, `0x23edd4`, `0x14eaa8`, `0x24cdb0`, `0x270810`, words `0x14e9b4`–`0x14e9bc`, `0x14eb00`, `0x14e91c` (see `../3band-waveform/README.md`) | `wave3band_install` |
@@ -33,7 +33,7 @@ restart. **Pulling the stick = stock player** (below), and so is a reboot. If
    copies in `/dev/shm` are deleted as soon as they are done; only the hook `.so` files stay
    (rbp has them mapped).
 4. **UTILITY** (hold MENU) now ends with `BEAT FX BASS DRY  OFF`, `DEV DASHBOARD  OFF`,
-   `TEMPO BPM SNAP  OFF`, `KEY SHIFT  OFF`, `ARTIST IN TITLE  OFF`, `MASTER REC  USB2`,
+   `TEMPO BPM SNAP  OFF`, `KEY SHIFT  OFF`, `KEY SORT NUMERIC  ON`, `ARTIST IN TITLE  OFF`, `MASTER REC  USB2`,
    `GATE CUE  OFF`, `BEAT JUMP  1-8`, `AUX EQ  OFF`, `BITCRUSH  OFF`, `WHITE MODE  OFF`, `UI FPS BOOST  OFF` and `MOD LOGS  OFF`. OFF (for `MASTER REC`: `USB2`, for `BEAT JUMP`: `1-8`) means stock: the full-band beat FX; the stock
    rekordbox key; the stock stepless tempo fader; the stock SEARCH keys and the track's own key; the title alone; the stock colours; the stock 20 fps (the original code words are written back). FLAC is always on. The player
    **remembers the switches on the stick**, see "Remembered switches" below.
@@ -68,7 +68,8 @@ UI FPS BOOST = 40           # OFF / 30 / 40 / 50 / 60
 ```
 
 Upper and lower case, blanks and the order do not matter. A missing line or a value the player does not know
-leaves that switch at stock. **Delete the file to start with every switch OFF again.**
+leaves that switch at stock. **Delete the file to start with every switch at its default again** (all OFF except
+`KEY SORT NUMERIC`, which defaults to ON).
 
 Pulling the stick is safe for the file and for your music: it has a fixed size, and a change only rewrites a few
 bytes in place, never the stick's file table (`../shared-code/rx2settings.c`).
@@ -147,6 +148,7 @@ colours of white mode, `sh tools/crushtest.sh` the sound of the bitcrusher.
 ## Build
 `../build-mods.sh` builds the hooks in docker (`rx2-mods:latest`), writes the
 `*_install` offsets into every `autoexec.sh`, and rebuilds all `dist/autoexec.bin`
-(the key is read from `build/sysroot/usr/local/pdj/aes256.key`). Every switch starts at stock;
+(the key is read from `build/sysroot/usr/local/pdj/aes256.key`). Every switch starts at its default (all OFF except
+`KEY SORT NUMERIC`, ON);
 `START_ON=1 sh mods/build-mods.sh` builds an image that starts with BASS DRY, BPM snap, artist, beat jump 4-32
 and MASTER REC USB1+2 switched on.

@@ -64,6 +64,9 @@
 #define VT_DRAWTEXT 0x00417318u         /* NS_PALRender method table, +44 = DrawText(render, glyph) */
 #define FN_DRAWTEXT 0x00196460u
 #define FN_TEXTW    0x00156ac8u         /* ui_com_draw_GetStrWidthHelper(font, text, length) */
+#define FN_SORTKEY  0x0013da38u         /* ListStructSortKeySet(sort flags, sort item, dir) */
+#define FN_INTEND   0x00143250u         /* ListBuf_InsertEnd(listbuf) - sorts with ListBuf_CmpRec2 */
+#define FN_PREFIX   0x001416e0u         /* ListBuf_GetPreFix(listbuf, idx, which, u16 *out) */
 #define KS_MAX      2                   /* Camelot steps either way */
 #define TAPS        24
 #define MAXN        512                 /* Player::update never asks for more */
@@ -73,6 +76,8 @@
 static void rawlog(const char *s){ (void)write(2, s, strlen(s)); }
 #include "../shared-code/rx2modmenu.c"
 static volatile int32_t *g_on = &g_rx2mm_always_on;
+static volatile int32_t *g_sort_on = &g_rx2mm_always_on;   /* KEY SORT NUMERIC, default ON */
+static int g_key_sort;                  /* the sort being built is SORT > KEY (item 12) */
 
 typedef long (*operate_fn)(void *, long, float *, long);
 typedef void (*setrate_fn)(void *, float, int);
@@ -248,7 +253,8 @@ static long hook_chtrack(void *obj, long a, long b, long c){
 
 /* ======================= keys ======================= */
 static uint32_t *g_tramp;                /* per function: its first two instructions, then a jump behind them */
-enum { TR_FWD = 0, TR_REV = 4, TR_MT = 8, TR_TITLE = 12 };
+enum { TR_FWD = 0, TR_REV = 4, TR_MT = 8, TR_TITLE = 12,
+       TR_SORTKEY = 16, TR_INTEND = 20, TR_PREFIX = 24 };
 static uint8_t g_held[2][2], g_stock[2][2];
 static int search_key(char *pi, const uint8_t *key, int up){
     int (*stock)(void *, const void *) = (int (*)(void *, const void *))(g_tramp + (up ? TR_FWD : TR_REV));
@@ -357,12 +363,48 @@ static void hook_title(int d){
     if (v && *(uint16_t *)(e + 8)) *(uint16_t *)(e + 32) = shift_name((uint16_t *)(e + 34), 200, SEMIS[v + KS_MAX]);
 }
 
+/* ======================= numeric key sort =============================== */
+/* Stock SORT > KEY compares the key name strings ("1A", "10A", "2A"): string order puts 10A
+ * before 2A.  The sort list builds sanitized UTF-16 prefixes through ListBuf_GetPreFix and
+ * compares those; while the sort is for sort item 12 (KEY), zero-pad Camelot names to two
+ * digits ("1A" -> "01A") in that comparator output only, so string order becomes
+ * 1A, 1B, 2A, 2B, ... 10A, 10B, 11A, ... 12B.  Display text is untouched. */
+static uint32_t hook_sort_set(uint32_t a, int code, int dir){
+    g_key_sort = (code == 12);
+    return ((uint32_t (*)(uint32_t, int, int))(g_tramp + TR_SORTKEY))(a, code, dir);
+}
+static uint32_t hook_intend(void *self){
+    uint32_t r = ((uint32_t (*)(void *))(g_tramp + TR_INTEND))(self);
+    g_key_sort = 0;
+    return r;
+}
+static int hook_prefix(void *self, int idx, int which, uint16_t *out){
+    int r = ((int (*)(void *, int, int, void *))(g_tramp + TR_PREFIX))(self, idx, which, out);
+    if (!g_key_sort || !g_sort_on || !*g_sort_on || !out || r < 3) return r;
+    int i = 0;
+    while (i < 16 && out[i] == ' ') i++;
+    int num = 0, dig = 0;
+    while (out[i] >= '0' && out[i] <= '9' && dig < 2){ num = num * 10 + (out[i] - '0'); i++; dig++; }
+    if (dig < 1 || (out[i] >= '0' && out[i] <= '9')) return r;
+    uint16_t c = out[i++];
+    int b = (c == 'B' || c == 'b') ? 1 : (c == 'A' || c == 'a') ? 0 : -1;
+    if (b < 0) return r;
+    while (out[i] == ' ') i++;
+    if (out[i] != 0 || num < 1 || num > 12) return r;
+    out[0] = '0' + num / 10; out[1] = '0' + num % 10;
+    out[2] = b ? 'B' : 'A'; out[3] = 0;
+    return 4;                                  /* three characters + NUL, like ListBuf_GetPreFix */
+}
+
 /* ======================= phase 1 / phase 2 ======================= */
 static const struct { uint32_t fn, w0, w1; int tr; void *hook; } DET[] = {
     { FN_SRCHFWD, 0xe92d4070u, 0xe1a04000u, TR_FWD,   (void *)hook_fwd },    /* push; mov r4,r0 */
     { FN_SRCHREV, 0xe92d4070u, 0xe1a04000u, TR_REV,   (void *)hook_rev },
     { FN_SETMT,   0xe92d41f0u, 0xe1a05001u, TR_MT,    (void *)hook_setmt },  /* push; mov r5,r1 */
-    { FN_TITLE,   0xe92d47f0u, 0xe1a04000u, TR_TITLE, (void *)hook_title } };
+    { FN_TITLE,   0xe92d47f0u, 0xe1a04000u, TR_TITLE, (void *)hook_title },
+    { FN_SORTKEY, 0xe2413002u, 0xe1a01000u, TR_SORTKEY, (void *)hook_sort_set },
+    { FN_INTEND,  0xe92d47f0u, 0xe2504000u, TR_INTEND, (void *)hook_intend },
+    { FN_PREFIX,  0xe3520000u, 0xe081c101u, TR_PREFIX, (void *)hook_prefix } };
 static const struct { uint32_t at, stock; void *hook; } VT[] = {
     { VT_SETRATE, FN_SETRATE, (void *)hook_setrate },
     { VT_OPERATE, FN_OPERATE, (void *)hook_operate },
@@ -390,6 +432,7 @@ static void keyshift_init(void){
     mktabs();
     g_ok = 1;
     g_on = rx2mod_register("KEY SHIFT", 0);
+    g_sort_on = rx2mod_register("KEY SORT NUMERIC", 1);   /* on by default */
     rx2menu_prepare();
     rx2mm_start_watcher();
 }

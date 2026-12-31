@@ -49,7 +49,7 @@ FLAC_SO="flac_hook.so";       FLAC_OFF=0x9718
 FX_SO="fx_lowband_hook.so";   FX_OFF=0x2c28
 DEV_SO="devdash_hook.so";     DEV_OFF=0x54a0
 TEMPO_SO="tempo_snap.so";     TEMPO_OFF=0x2920
-KEY_SO="key_shift.so";        KEY_OFF=0x3ad4
+KEY_SO="key_shift.so";        KEY_OFF=0x3d1c
 ARTIST_SO="artist_name.so";   ARTIST_OFF=0x2c10
 REC_SO="rec_both.so";         REC_OFF=0x4160
 WAVE_SO="wave_3band.so";      WAVE_OFF=0x4934

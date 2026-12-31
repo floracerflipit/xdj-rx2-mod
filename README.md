@@ -12,6 +12,7 @@
 | **BEAT JUMP** | the beat jump pads jump 4, 8, 16 and 32 beats | 1-8 (stock) / 4-32 |
 | **3BAND waveform** | a third waveform colour beside BLUE and RGB: low, mid, high | none, choose it in SHORTCUT |
 | **KEY SHIFT** | change the key with the SEARCH keys, in Camelot steps, tempo unchanged | OFF / ON |
+| **KEY SORT NUMERIC** | `SORT` › `KEY` orders Camelot keys 1A, 1B, 2A, ... 10A, 10B (not string order 1A, 1B, 10A, ... 2A) | ON (default) / OFF |
 | **GATE CUE** | a hot cue plays only while you hold its pad | OFF / ON |
 | **BITCRUSH** | hold DUB ECHO for a bitcrusher on the COLOR knobs | OFF / ON |
 | **AUX EQ** | the MIC section's HI and LOW knobs work on the AUX input | OFF / ON |
@@ -20,9 +21,9 @@
 | **DEV DASHBOARD** | live overlay with CPU, RAM, temperature and the state of every mod | OFF / ON |
 | **MOD LOGS** | not a mod: writes a log to the stick when you need to find a problem | OFF / ON |
 
-**Every switch starts OFF, and the stick remembers what you switch on.** On a new stick the player behaves as before
-until you switch a mod on in UTILITY. Next time you insert that stick, your switches are back. Only FLAC / 32-bit
-WAV playback is there right away.
+**Every switch starts OFF, except KEY SORT NUMERIC which starts ON, and the stick remembers what you switch.**
+On a new stick the player behaves as before until you switch a mod on in UTILITY. Next time you insert that stick,
+your switches are back. Only FLAC / 32-bit WAV playback is there right away.
 
 > 💡 **Recommendation: switch on only the mods you really use.** The player's processor was not designed to run this
 > many extras at once. On our XDJ-RX2 everything worked with all mods on at the same time, but constant extra load
@@ -77,7 +78,8 @@ XDJ-RX2 without problems. So far it is one player only, so try it at home before
 3. With the **player already powered on and running**, insert the stick into **either USB
    slot**. Wait about 30–60 seconds.
 4. **Hold MENU** to open **UTILITY** and switch on what you really use. The mods are at the end of the list. OFF is
-   stock (for `MASTER REC` that is `USB2`, for `BEAT JUMP` it is `1-8`). The stick remembers your choice.
+   stock (for `MASTER REC` that is `USB2`, for `BEAT JUMP` it is `1-8`). `KEY SORT NUMERIC` starts ON; turn it OFF for
+   stock string order when sorting by key. The stick remembers your choice.
 
 **To undo:** pull the stick, or reboot without it. The mods run as long as the stick with `autoexec.bin` stays in.
 
@@ -101,11 +103,12 @@ line:
 
 ```
 KEY SHIFT = ON              # OFF / ON
+KEY SORT NUMERIC = ON       # ON / OFF
 MASTER REC = USB1+2         # USB2 / USB1 / USB1+2
 UI FPS BOOST = 40           # OFF / 30 / 40 / 50 / 60
 ```
 
-**To start with everything OFF again, delete the file.**
+**To start with the defaults again, delete the file** (everything OFF except `KEY SORT NUMERIC`, which defaults to ON).
 
 Idea by [dgarlans](https://github.com/dgarlans), thank you!
 
@@ -179,6 +182,8 @@ out, middle = dry; PARAMETER sets how coarse it gets. Idea and original effect b
 
 **AUX EQ.** Treble and bass for an instrument or phone on AUX. The microphone keeps the EQ it had when you
 switched the mod on. → [`aux-eq`](src/mods/aux-eq/README.md)
+
+**KEY SORT NUMERIC.** Stock `SORT` › `KEY` sorts key names as strings (`1A`, `1B`, `10A`, `10B`, …, `2A`). With this switch ON (default) the key sort compares zero-padded Camelot numbers (`01A`, `01B`, `02A`, …, `10A`, `10B`, `12B`), giving 1A, 1B, 2A, 2B, … 10A, 10B. Display text is unchanged. Switch OFF for stock string order.
 
 **WHITE MODE.** Dark and light change places, the hue stays: red is still red, and pale parts of a waveform turn dark.
 Covers are not changed. It works at the stock 20 fps only: while it is ON, **UI FPS BOOST goes to OFF and cannot be switched on**

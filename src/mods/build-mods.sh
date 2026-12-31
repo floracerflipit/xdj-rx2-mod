@@ -5,7 +5,7 @@
 # (all-mods-stick, flac-playback, ui-fps-boost: dist/autoexec.bin).
 #
 # Run from src/:  sh mods/build-mods.sh
-# Every switch starts at stock. START_ON=1 in front of the command starts BEAT FX BASS DRY, TEMPO BPM SNAP,
+# Every switch starts at stock, except KEY SORT NUMERIC (on by default). START_ON=1 in front of the command starts BEAT FX BASS DRY, TEMPO BPM SNAP,
 # ARTIST IN TITLE (ON), BEAT JUMP (4-32) and MASTER REC (USB1+2) switched on.
 # Needs the rx2-mods build image and build/sysroot/usr/local/pdj/aes256.key.
 set -e
