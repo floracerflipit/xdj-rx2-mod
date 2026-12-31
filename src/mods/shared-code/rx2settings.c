@@ -73,7 +73,8 @@ static int rs_find(const char *t, int len, int i){
         res = -2;
         for (int k = 0; k < no; k++) if (rs_eq(v, n, rs_opt(i, k, b))) res = k;
         if (res < 0 && rs_eq(v, n, "OFF")) res = 0;
-        if (res < 0 && no == 2 && rs_eq(v, n, "ON")) res = 1;
+        /* a switch that was OFF/ON before it got options: ON is its first option (KEY SHIFT -> CAMELOT) */
+        if (res < 0 && no > 1 && rs_eq(v, n, "ON")) res = 1;
     }
     return res;
 }

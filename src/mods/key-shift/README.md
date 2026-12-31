@@ -1,22 +1,37 @@
 # key-shift — change a deck's key with the SEARCH keys
 
-Part of the all-mods stick (`../all-mods-stick`). UTILITY `KEY SHIFT`, **starts OFF**. RAM only.
+Part of the all-mods stick (`../all-mods-stick`). UTILITY `KEY SHIFT`: `OFF` (starts here), `CAMELOT`,
+`SEMITONE`, `SHIFT+CAMELOT`, `SHIFT+SEMITONE`. RAM only.
 
-Modelled on KEY SHIFT of the CDJ-3000, but in steps on the Camelot wheel instead of semitones.
+Modelled on KEY SHIFT of the CDJ-3000. Two kinds of steps: on the Camelot wheel (a fifth per step, as
+before) or in semitones (one semitone per step).
 
 ## Use
 
+| Mode | SEARCH ►► / ◄◄ without SHIFT | SHIFT + SEARCH ►► / ◄◄ |
+|---|---|---|
+| `OFF` | stock search | stock search |
+| `CAMELOT` | key one Camelot step up / down (±2 at most), tempo stays | stock search |
+| `SEMITONE` | key one semitone up / down (±2 at most), tempo stays | stock search |
+| `SHIFT+CAMELOT` | stock search | key one Camelot step up / down (±2 at most), tempo stays |
+| `SHIFT+SEMITONE` | stock search | key one semitone up / down (±2 at most), tempo stays |
+
+The shift is decided on the SEARCH press; hold and release follow that press. In the `SHIFT+` modes the
+plain SEARCH keys keep their stock search (press and hold repeat as usual); held SHIFT + SEARCH shifts.
+In `CAMELOT` / `SEMITONE`, SHIFT + SEARCH searches as in stock.
+
 | Key | What it does |
 |---|---|
-| SEARCH ►► / ◄◄ | key one Camelot step up / down (±2 at most), the tempo stays |
-| both SEARCH keys together | back to the original key |
+| both SEARCH keys together | back to the original key (in either kind of step) |
 | MASTER TEMPO off | back to the original key (the shift needs MASTER TEMPO and switches it on itself) |
-| SHIFT + SEARCH | search as in stock |
 | another track | original key |
+| SEARCH in loop adjust or PC control | stock |
 
-In loop adjust and in PC control the SEARCH keys work as in stock. Switch OFF: everything stock, a
-shift that is running goes back to zero.
+Switch `OFF`: everything is stock, and a shift that is running goes back to zero. Switching to another
+mode also clears the shift. An old `RX2_MODS.txt` with `KEY SHIFT = ON` reads as `CAMELOT`, the previous
+behaviour.
 
+### Camelot steps
 From 5A you reach 3A, 4A, 5A, 6A and 7A; it wraps at 12 (12A → 1A → 2A). A step is a fifth, and the mod
 takes the shortest way there:
 
@@ -29,16 +44,24 @@ takes the shortest way there:
 
 So the track sounds clearly lower or higher at ±1 than at ±2.
 
+### Semitone steps
+Each press moves the pitch by one semitone, up to ±2 semitones. The deck's key name moves by the same
+amount, so 5A (C minor) one semitone up becomes 12A (C# minor): the Camelot number changes by 7 per
+semitone. The pitch ratios below are off by at most 0.1 cent (±1) and 0.02 cent (±2).
+
 ## Display
 The ♭♯ line of the deck shows the shifted key **in the notation used on the stick**: `5A` → `6A`,
-`Abm` → `Ebm`, `Cm` → `Gm`, `05A` → `06A`, `10m` → `11m`. Behind it are the steps in green: `7A +2`. If the
-track has no key (no rekordbox export), the line stays empty as in stock. The browse list keeps the
-track's own key.
+`Abm` → `Ebm`, `Cm` → `Gm`, `05A` → `06A`, `10m` → `11m`. Behind it is the shift in green, in steps of
+the current mode: `7A +2` in Camelot modes, `06A +1` in semitone modes (the green `+1` / `+2` is one or
+two Camelot steps in Camelot mode, one or two semitones in semitone mode). If the track has no key (no
+rekordbox export), the line stays empty as in stock. The browse list keeps the track's own key.
 
 ## How
 - rbp does MASTER TEMPO with `dsp::TimeStretchFGPR`. The mod runs it at tempo s/p (p = 2^(semitones/12)),
   takes n·p frames per block and resamples them to n frames with a sinc filter (24 taps, NEON). p is a fixed
-  fraction a/b per step (at most 0.6 cent off), so exactly b phases are enough. Pitch × p, tempo unchanged.
+  fraction a/b per step, so exactly b phases are enough. Pitch × p, tempo unchanged:
+  Camelot steps use `49/55, 227/170, 1/1, 170/227, 55/49`; semitone steps use
+  `49/55, 84/89, 1/1, 89/84, 55/49` (steps −2..+2).
 - Patched: three words of the FGPR method table (`0x3fa244`, `0x3fa248`, `0x3fa254`) and four function
   starts: `onKey_SearchFwd/Rev` (`0x29d150`, `0x29d3b0`), `setMasterTempo` (`0x4848c`),
   `ConvertPlayTitle2Gui` (`0x234850`, display).
@@ -55,7 +78,7 @@ track's own key.
 - Loading the same track again is an instant double on the RX2, not a new track: the shift stays.
 - As with stock MASTER TEMPO, beats move by a few milliseconds (largest offset measured: ±2 ≈ 4 ms,
   −1 ≈ 7 ms, +1 ≈ 13 ms), and pure tones are up to 9 cents off.
-- Voices move with the key. At ±1 (5 semitones) this is easy to hear.
+- Voices move with the key. At ±1 semitone this is easy to hear.
 - Scratching and pausing play the unstretched pitch, as in stock.
 - CPU share over both cores in the emulator, two decks playing: no shift 38–40 %, 6 semitones up 50–51 %,
   6 down 38 %.

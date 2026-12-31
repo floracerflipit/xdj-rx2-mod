@@ -1,14 +1,19 @@
-/* key_shift.c: KEY SHIFT: the SEARCH keys move a deck's key along the Camelot wheel, the tempo stays
- * (rbp v1.43, RAM only).
+/* key_shift.c: KEY SHIFT: the SEARCH keys move a deck's key, the tempo stays (rbp v1.43, RAM only).
  *
  * SPDX-License-Identifier: CC-BY-NC-SA-4.0
  *
- * Keys (UTILITY switch "KEY SHIFT" ON): SEARCH >> / << = one step up / down on the Camelot wheel
- * per press, up to 2 either way (5A: 3A 4A 5A 6A 7A); both together = back to the original key.
- * A step is a fifth, so the pitch moves by the nearest semitones that give that key: +1 = 5 down,
- * +2 = 2 up, -1 = 5 up, -2 = 2 down. A press switches MASTER TEMPO on (the
- * shift needs it); switching MASTER TEMPO off, or loading another track, goes back to the
- * original key. Stock: SHIFT + SEARCH, SEARCH in loop adjust, decks in PC control, switch OFF.
+ * Keys (UTILITY switch "KEY SHIFT"): OFF, CAMELOT, SEMITONE, SHIFT+CAMELOT, SHIFT+SEMITONE.
+ *   CAMELOT / SEMITONE: SEARCH >> / << = one step up / down per press, up to 2 either way
+ *     (5A: 3A 4A 5A 6A 7A); both together = back to the original key. SHIFT + SEARCH searches as
+ *     in stock. A Camelot step is a fifth, so the pitch moves by the nearest semitones that give
+ *     that key: +1 = 5 down, +2 = 2 up, -1 = 5 up, -2 = 2 down. A SEMITONE step is one semitone
+ *     (up to ±2 semitones).
+ *   SHIFT+CAMELOT / SHIFT+SEMITONE: as above, but only SHIFT + SEARCH shifts; plain SEARCH is
+ *     stock search. The press decides: a key held while SHIFT changes keeps what it started as.
+ *   OFF: everything stock.
+ * A shift press switches MASTER TEMPO on (the shift needs it); switching MASTER TEMPO off, or
+ * loading another track, goes back to the original key. Stock: SEARCH in loop adjust, decks in PC
+ * control, switch OFF.
  *
  * Sound: p = 2^(semitones/12), s = the deck's speed. rbp's own time stretcher
  * (dsp::TimeStretchFGPR) runs at s/p; each block pulls n*p frames from it and resamples them to
@@ -72,16 +77,26 @@
 #include "../shared-code/rx2log.h"
 static void rawlog(const char *s){ (void)write(2, s, strlen(s)); }
 #include "../shared-code/rx2modmenu.c"
-static volatile int32_t *g_on = &g_rx2mm_always_on;
+enum { KM_OFF = 0, KM_CAMELOT, KM_SEMITONE, KM_SHIFT_CAMELOT, KM_SHIFT_SEMITONE };
+enum { K_CAM = 0, K_SEMI };
+static volatile int32_t *g_mode = &g_rx2mm_always_on;
+static const uint16_t o_off[]   = { 'O','F','F',0 },
+                      o_cam[]   = { 'C','A','M','E','L','O','T',0 },
+                      o_semi[]  = { 'S','E','M','I','T','O','N','E',0 },
+                      o_scam[]  = { 'S','H','I','F','T','+','C','A','M','E','L','O','T',0 },
+                      o_ssemi[] = { 'S','H','I','F','T','+','S','E','M','I','T','O','N','E',0 };
+static const uint16_t *KEYSHIFT_OPTS[5] = { o_off, o_cam, o_semi, o_scam, o_ssemi };
+
+static int mode_kind(int m){ return (m == KM_SEMITONE || m == KM_SHIFT_SEMITONE) ? K_SEMI : K_CAM; }
 
 typedef long (*operate_fn)(void *, long, float *, long);
 typedef void (*setrate_fn)(void *, float, int);
 
-static volatile int32_t g_steps[2];      /* wanted shift per deck, in Camelot steps */
+static volatile int32_t g_steps[2];      /* wanted shift per deck, in steps of the current mode */
 
 typedef struct {
     void  *obj;
-    int    on, shift, have;              /* have = frames in `in` */
+    int    on, shift, kind, have;        /* have = frames in `in` */
     int    k, r;                         /* read position in `in`: k + r/b frames */
     float  v;                            /* the speed rbp asked for */
     int    used;                         /* frames pulled since the stretcher's last restart */
@@ -89,13 +104,17 @@ typedef struct {
 } Deck;
 static Deck g_d[2];
 
-/* per step -2..+2: the semitones, and a/b ~ 2^(semitones/12), off by at most 0.6 cent */
-static const int8_t SEMIS[2 * KS_MAX + 1] = { -2, 5, 0, -5, 2 };
-static const struct { int16_t a, b; } RATIO[2 * KS_MAX + 1] = {
-    { 49, 55 }, { 227, 170 }, { 1, 1 }, { 170, 227 }, { 55, 49 } };
-#define ROWS 502                         /* sum of all b */
+/* per mode and step -2..+2: the semitones, and a/b ~ 2^(semitones/12), off by at most 0.6 cent
+ * (Camelot 0.6; semitone ±1 0.1, ±2 0.02) */
+static const int8_t SEMIS[2][2 * KS_MAX + 1] = {
+    { -2, 5, 0, -5, 2 },                /* Camelot: a fifth is ±5 or ∓2 semitones */
+    { -2, -1, 0, 1, 2 } };              /* semitone: one step is one semitone */
+static const struct { int16_t a, b; } RATIO[2][2 * KS_MAX + 1] = {
+    { { 49, 55 }, { 227, 170 }, { 1, 1 }, { 170, 227 }, { 55, 49 } },
+    { { 49, 55 }, { 84, 89 }, { 1, 1 }, { 89, 84 }, { 55, 49 } } };
+#define ROWS 780                         /* sum of all b: Camelot 502 + semitone 278 */
 static float g_rows[ROWS][TAPS] __attribute__((aligned(32)));
-static const float (*g_tab[2 * KS_MAX + 1])[TAPS];                   /* [step + 2][phase] */
+static const float (*g_tab[2][2 * KS_MAX + 1])[TAPS];                /* [kind][step + 2][phase] */
 
 /* ======================= windowed-sinc tables (no libm) ======================= */
 #define PI 3.14159265358979323846
@@ -111,12 +130,13 @@ static void mktabs(void){
     const double b2 = 6.0 * 6.0;                                     /* Kaiser window, beta 6 */
     double inv[24]; int row = 0;
     for (int k = 1; k < 24; k++) inv[k] = 1 / (4.0 * k * k);
+    for (int kind = 0; kind < 2; kind++)
     for (int j = 0; j <= 2 * KS_MAX; j++){
-        int a = RATIO[j].a, b = RATIO[j].b;
+        int a = RATIO[kind][j].a, b = RATIO[kind][j].b;
         double cut = a > b ? 0.90 * b / a : 0.90;                    /* 1 = Nyquist */
         /* sin(d*x) for evenly spaced x: s[k+1] = 2 cos(d) s[k] - s[k-1] */
         double d = PI * cut, c2 = 2 * sn(d + PI / 2);
-        g_tab[j] = (const float (*)[TAPS])g_rows[row];
+        g_tab[kind][j] = (const float (*)[TAPS])g_rows[row];
         for (int ph = 0; ph < b; ph++, row++){
             double x = -(TAPS / 2 - 1) - (double)ph / b, sum = 0, c[TAPS];
             double s0 = sn(d * (x - 1)), s1 = sn(d * x);
@@ -149,7 +169,8 @@ static int deck_of(void *obj){
     return d == 0 || d == 1 ? d : -1;
 }
 static void apply_rate(Deck *s, void *obj, int now){
-    float v = s->v * RATIO[s->shift + KS_MAX].b / RATIO[s->shift + KS_MAX].a;
+    const int j = s->shift + KS_MAX;
+    float v = s->v * RATIO[s->kind][j].b / RATIO[s->kind][j].a;
     ((setrate_fn)FN_SETRATE)(obj, v, now);
     if (now) *(float *)((char *)obj + 84) = v;
 }
@@ -158,7 +179,7 @@ static void hook_setrate(void *obj, float v, int now){
     if (d >= 0){
         Deck *s = &g_d[d];
         s->obj = obj; s->v = v;
-        if (s->on && *g_on){ apply_rate(s, obj, now); return; }
+        if (s->on && s->shift && *g_mode != KM_OFF){ apply_rate(s, obj, now); return; }
     }
     ((setrate_fn)FN_SETRATE)(obj, v, now);
 }
@@ -190,15 +211,17 @@ static long hook_operate(void *obj, long pos, float *out, long n){
     int d = deck_of(obj);
     if (d < 0) return stock(obj, pos, out, n);
     Deck *s = &g_d[d];
-    int want = *g_on ? g_steps[d] : 0;
+    int m = *g_mode;
+    int want = m != KM_OFF ? g_steps[d] : 0;
+    int kind = mode_kind(m == KM_OFF ? KM_CAMELOT : m);
     if (!(want | s->on) || n <= 0 || n > MAXN) return stock(obj, pos, out, n);
     if (!s->on){
         if (s->obj != obj){ s->obj = obj; s->v = *(float *)((char *)obj + 224); }
         memset(s->in, 0, TAPS * 2 * sizeof(float));
-        s->have = TAPS; s->k = TAPS / 2 - 1; s->shift = 0; s->on = 1;
+        s->have = TAPS; s->k = TAPS / 2 - 1; s->shift = 0; s->kind = kind; s->on = 1;
     }
-    if (want != s->shift){
-        s->shift = want; s->r = 0;
+    if (want != s->shift || kind != s->kind){
+        s->shift = want; s->kind = kind; s->r = 0;
         apply_rate(s, obj, 1);
         /* operate() restarts the stretcher at this exact position. Without it the frames already
          * stretched at the old rate leave the audio several ms off the position for good. */
@@ -206,7 +229,7 @@ static long hook_operate(void *obj, long pos, float *out, long n){
         if (!want){ s->on = 0; return stock(obj, pos, out, n); }
     }
     /* output i reads in[k-TAPS/2+1 .. k+TAPS/2], k = floor(position + i*a/b) */
-    int a = RATIO[s->shift + KS_MAX].a, b = RATIO[s->shift + KS_MAX].b;
+    int a = RATIO[s->kind][s->shift + KS_MAX].a, b = RATIO[s->kind][s->shift + KS_MAX].b;
     int need = s->k + (s->r + (int)(n - 1) * a) / b + TAPS / 2 + 1 - s->have;
     int maxc = *(int32_t *)((char *)obj + 0x1998bc);
     if (maxc < 1 || maxc > MAXN) maxc = 64;
@@ -218,7 +241,7 @@ static long hook_operate(void *obj, long pos, float *out, long n){
         pos = pull(s, obj, pos, dst, c);
         s->have += c; need -= c;
     }
-    const float (*tab)[TAPS] = g_tab[s->shift + KS_MAX];
+    const float (*tab)[TAPS] = g_tab[s->kind][s->shift + KS_MAX];
     int k = s->k, r = s->r, dk = a / b, dr = a % b;
     for (long i = 0; i < n; i++){
         fir(s->in + 2 * (k - (TAPS / 2 - 1)), tab[r], out + 2 * i);
@@ -256,7 +279,10 @@ static int search_key(char *pi, const uint8_t *key, int up){
     void *eng = *(void **)(pi + 48);
     if (st == 0){                        /* the press decides; hold and release follow it */
         g_held[d][up] = 1;
-        g_stock[d][up] = !*g_on || pi[52] || ((int (*)(int))FN_PCCTRL)(d)
+        int m = *g_mode, sh = pi[52] ? 1 : 0;
+        int use = m == KM_CAMELOT || m == KM_SEMITONE ? !sh
+                : m == KM_SHIFT_CAMELOT || m == KM_SHIFT_SEMITONE ? sh : 0;
+        g_stock[d][up] = !use || ((int (*)(int))FN_PCCTRL)(d)
                          || ((int (*)(void *, int))FN_LOOPADJ)(eng, d);
     }
     if (st == 2 || st == 3) g_held[d][up] = 0;
@@ -346,15 +372,22 @@ static void hook_drawtext(void *render, char *gl, uint32_t a, uint32_t b){
     stock(render, gl, a, b);
     *x1 = x10; *x2 = x20; *col = col0; *len = len0; *(const uint16_t **)(gl + 52) = key;
 }
+static int g_mode_seen;                  /* the mode the shifts in g_steps belong to */
 static void hook_title(int d){
     ((void (*)(int))(g_tramp + TR_TITLE))(d);
     if (d != 0 && d != 1) return;
-    /* leaving UTILITY runs this too: that is where switching OFF forgets the shift */
-    if (!*g_on){ g_steps[0] = g_steps[1] = g_shown[0] = g_shown[1] = 0; return; }
+    /* leaving UTILITY runs this too: that is where switching OFF or to another mode forgets the shift */
+    int m = *g_mode;
+    if (!m || m != g_mode_seen){
+        g_mode_seen = m;
+        g_steps[0] = g_steps[1] = g_shown[0] = g_shown[1] = 0;
+        if (!m) return;
+    }
     int v = g_steps[d];
     char *e = (char *)KEYTEXT + KEYTEXT_SZ * d;
     g_shown[d] = v;
-    if (v && *(uint16_t *)(e + 8)) *(uint16_t *)(e + 32) = shift_name((uint16_t *)(e + 34), 200, SEMIS[v + KS_MAX]);
+    if (v && *(uint16_t *)(e + 8))
+        *(uint16_t *)(e + 32) = shift_name((uint16_t *)(e + 34), 200, SEMIS[mode_kind(m)][v + KS_MAX]);
 }
 
 /* ======================= phase 1 / phase 2 ======================= */
@@ -389,7 +422,7 @@ static void keyshift_init(void){
     __builtin___clear_cache((char *)g_tramp, (char *)(g_tramp + 16));
     mktabs();
     g_ok = 1;
-    g_on = rx2mod_register("KEY SHIFT", 0);
+    g_mode = rx2mod_register_opts("KEY SHIFT", 0, KEYSHIFT_OPTS, 5);
     rx2menu_prepare();
     rx2mm_start_watcher();
 }

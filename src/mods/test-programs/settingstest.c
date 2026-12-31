@@ -10,8 +10,12 @@ static int bad, checks;
 #define CK(c) do { checks++; if (!(c)){ bad++; printf("FAIL line %d: %s\n", __LINE__, #c); } } while (0)
 static const uint16_t u2[] = {'U','S','B','2',0}, u1[] = {'U','S','B','1',0}, u12[] = {'U','S','B','1','+','2',0},
     j1[] = {'1','-','8',0}, j4[] = {'4','-','3','2',0}, of[] = {'O','F','F',0}, f3[] = {'3','0',0}, f4[] = {'4','0',0},
-    f5[] = {'5','0',0}, f6[] = {'6','0',0};
-static const uint16_t *oR[] = {u2,u1,u12}, *oJ[] = {j1,j4}, *oF[] = {of,f3,f4,f5,f6};
+    f5[] = {'5','0',0}, f6[] = {'6','0',0},
+    koff[] = {'O','F','F',0}, kcam[] = {'C','A','M','E','L','O','T',0}, ksemi[] = {'S','E','M','I','T','O','N','E',0},
+    kscam[] = {'S','H','I','F','T','+','C','A','M','E','L','O','T',0},
+    kssemi[] = {'S','H','I','F','T','+','S','E','M','I','T','O','N','E',0};
+static const uint16_t *oR[] = {u2,u1,u12}, *oJ[] = {j1,j4}, *oF[] = {of,f3,f4,f5,f6},
+    *oK[] = {koff,kcam,ksemi,kscam,kssemi};
 static const char *N[] = {"BEAT FX BASS DRY","DEV DASHBOARD","TEMPO BPM SNAP","KEY SHIFT","ARTIST IN TITLE","MASTER REC",
                           "GATE CUE","BEAT JUMP","AUX EQ","BITCRUSH","WHITE MODE","UI FPS BOOST","MOD LOGS"};
 enum { BASS, DEV, TEMPO, KEY, ART, REC, GATE, JUMP, AUX, CRUSH, WHITE, FPS, LOGS, CNT };
@@ -21,6 +25,7 @@ static void fresh(void){                            /* as after an insert: every
     memset(&R, 0, sizeof R); g_reg = &R; R.n = CNT; rs_loaded = 0; mprotect(page, sizeof page, PROT_READ | PROT_WRITE); word = 0x111;
     for (int i = 0; i < CNT; i++) strcpy(R.s[i].name, N[i]);
     R.opts[REC] = (uint32_t)oR; R.nopts[REC] = 3; R.opts[JUMP] = (uint32_t)oJ; R.nopts[JUMP] = 2;
+    R.opts[KEY] = (uint32_t)oK; R.nopts[KEY] = 5;
     R.opts[FPS] = (uint32_t)oF; R.nopts[FPS] = 5;
     R.s[FPS].paddr[0] = (uint32_t)&word; R.s[FPS].pon[0] = 0x222; R.s[FPS].poff[0] = 0x111;
 }
@@ -51,7 +56,8 @@ int main(void){
     /* edited by hand */
     put("key shift=on\nMaster Rec : usb1 + 2\n  UI FPS BOOST=40 # nice\nBEAT JUMP = 4-32");
     CK(R.s[KEY].enabled == 1 && R.s[REC].enabled == 2 && R.s[FPS].enabled == 2 && R.s[JUMP].enabled == 1 && sum() == 6);
-    rd(T); CK(strstr(buf, "KEY SHIFT = ON") && strstr(buf, "GATE CUE = OFF"));       /* missing lines added */
+    rd(T); CK(strstr(buf, "KEY SHIFT = CAMELOT") && strstr(buf, "GATE CUE = OFF"));  /* missing lines added */
+    put("MASTER REC = ON\n"); CK(R.s[REC].enabled == 1);              /* an old OFF/ON switch: ON is option 1 */
     put("\xef\xbb\xbfKEY SHIFT = ON\r\nBEAT JUMP = on\r\nMASTER REC = off\r\n"); CK(R.s[KEY].enabled && R.s[JUMP].enabled && sum() == 2);
     put("KEY SHIFT = ON\rGATE CUE = ON\r"); CK(R.s[KEY].enabled && R.s[GATE].enabled);            /* old Mac line ends */
     put("#KEY SHIFT = ON\nKEY SHIFTS = ON\nKEY = ON\nSHIFT\n= ON\n===\n"); CK(sum() == 0);
@@ -59,9 +65,9 @@ int main(void){
     /* a value nobody knows: that switch stays at stock and the file is left alone */
     fresh(); { int n = RS_SIZE; rs_text(buf, CNT, n); buf[n] = 0; char *p = strstr(buf, "UI FPS BOOST = OFF"); memcpy(p + 15, "99 ", 3); wr(T, buf, n); }
     rs_poll("/stick"); CK(sum() == 0); rd(T); CK(strstr(buf, "UI FPS BOOST = 99") != 0);
-    R.s[KEY].enabled = 1; rs_poll("/stick"); rd(T); CK(strstr(buf, "KEY SHIFT = ON") && strstr(buf, "UI FPS BOOST = OFF"));
+    R.s[KEY].enabled = 1; rs_poll("/stick"); rd(T); CK(strstr(buf, "KEY SHIFT = CAMELOT") && strstr(buf, "UI FPS BOOST = OFF"));
     /* turned in UTILITY before the file was read: the turn wins and is saved */
-    put("KEY SHIFT = OFF\n"); fresh(); R.s[KEY].enabled = 1; rs_poll("/stick"); CK(R.s[KEY].enabled == 1); rd(T); CK(strstr(buf, "KEY SHIFT = ON") != 0);
+    put("KEY SHIFT = OFF\n"); fresh(); R.s[KEY].enabled = 1; rs_poll("/stick"); CK(R.s[KEY].enabled == 1); rd(T); CK(strstr(buf, "KEY SHIFT = CAMELOT") != 0);
     /* WHITE MODE holds UI FPS BOOST at OFF: the code word is stock again and the file says so */
     put("WHITE MODE = ON\nUI FPS BOOST = 50\n"); CK(R.s[WHITE].enabled == 1 && R.s[FPS].enabled == 0 && word == 0x111 && sum() == 1);
     CK(rx2mm_locked(FPS) && !rx2mm_locked(WHITE) && !rx2mm_locked(KEY) && !rx2mm_locked(-1));

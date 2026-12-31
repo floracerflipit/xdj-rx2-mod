@@ -6,7 +6,8 @@
 #
 # Run from src/:  sh mods/build-mods.sh
 # Every switch starts at stock. START_ON=1 in front of the command starts BEAT FX BASS DRY, TEMPO BPM SNAP,
-# ARTIST IN TITLE (ON), BEAT JUMP (4-32) and MASTER REC (USB1+2) switched on.
+# ARTIST IN TITLE (ON), BEAT JUMP (4-32) and MASTER REC (USB1+2) switched on. KEY SHIFT has 5 modes
+# (OFF / CAMELOT / SEMITONE / SHIFT+CAMELOT / SHIFT+SEMITONE) and always starts at OFF.
 # Needs the rx2-mods build image and build/sysroot/usr/local/pdj/aes256.key.
 set -e
 cd "$(dirname "$0")/.."

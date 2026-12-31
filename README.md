@@ -11,7 +11,7 @@
 | **MASTER REC** | record to USB2, USB1 or both sticks at once | USB2 (stock) / USB1 / USB1+2 |
 | **BEAT JUMP** | the beat jump pads jump 4, 8, 16 and 32 beats | 1-8 (stock) / 4-32 |
 | **3BAND waveform** | a third waveform colour beside BLUE and RGB: low, mid, high | none, choose it in SHORTCUT |
-| **KEY SHIFT** | change the key with the SEARCH keys, in Camelot steps, tempo unchanged | OFF / ON |
+| **KEY SHIFT** | change the key with the SEARCH keys: Camelot or semitone steps, tempo unchanged | OFF / CAMELOT / SEMITONE / SHIFT+CAMELOT / SHIFT+SEMITONE |
 | **GATE CUE** | a hot cue plays only while you hold its pad | OFF / ON |
 | **BITCRUSH** | hold DUB ECHO for a bitcrusher on the COLOR knobs | OFF / ON |
 | **AUX EQ** | the MIC section's HI and LOW knobs work on the AUX input | OFF / ON |
@@ -100,10 +100,12 @@ You can also edit it on a computer: change the word after the `=` sign. The poss
 line:
 
 ```
-KEY SHIFT = ON              # OFF / ON
+KEY SHIFT = CAMELOT        # OFF / CAMELOT / SEMITONE / SHIFT+CAMELOT / SHIFT+SEMITONE
 MASTER REC = USB1+2         # USB2 / USB1 / USB1+2
 UI FPS BOOST = 40           # OFF / 30 / 40 / 50 / 60
 ```
+
+An old stick with `KEY SHIFT = ON` keeps the previous behaviour: it is read as `CAMELOT`.
 
 **To start with everything OFF again, delete the file.**
 
@@ -164,8 +166,10 @@ memory. Pads that cannot jump stay dark. → [`beat-jump`](src/mods/beat-jump/RE
 **3BAND waveform.** SHORTCUT → WAVEFORM COLOR → `3BAND`. Needs tracks exported by rekordbox 6 or 7, other
 tracks stay RGB. Inspired by [JaNeinHub/XDJ-RX-Mod](https://github.com/JaNeinHub/XDJ-RX-Mod). → [`3band-waveform`](src/mods/3band-waveform/README.md)
 
-**KEY SHIFT.** SEARCH ►► / ◄◄ move the key one step on the Camelot wheel, up to ±2 (5A → 6A → 7A). Both keys
-together go back. The deck shows the new key and the steps in green. SHIFT + SEARCH searches as usual.
+**KEY SHIFT.** SEARCH ►► / ◄◄ move the key one step up / down, up to ±2: on the Camelot wheel (`CAMELOT`)
+or in semitones (`SEMITONE`). In `SHIFT+CAMELOT` / `SHIFT+SEMITONE` hold SHIFT while pressing SEARCH to
+shift, and plain SEARCH stays stock; in the no-shift modes SHIFT + SEARCH stays stock. Both keys together
+go back. The deck shows the new key and the step count in green (Camelot steps or semitones). OFF is stock.
 → [`key-shift`](src/mods/key-shift/README.md)
 
 <img src="img/key-shift.png" width="560" alt="Deck 1 shifted from 2A to 4A, with +2 in green beside the key">
